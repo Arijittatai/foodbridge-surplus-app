@@ -101,8 +101,14 @@ const Login = () => {
           {loading ? 'Logging in...' : 'Login'}
         </button>
 
+        <p style={styles.forgotWrap}>
+          <Link to="/forgot-password" style={styles.link}>
+            Forgot password?
+          </Link>
+        </p>
+
         <p style={styles.footer}>
-          Don&apos;t have an account? <Link to="/register">Register</Link>
+          Don&apos;t have an account? <Link to="/register" style={styles.link}>Register</Link>
         </p>
       </form>
     </div>
@@ -155,7 +161,9 @@ const styles = {
     cursor: 'pointer',
     fontSize: '15px',
   },
-  footer: { textAlign: 'center', margin: '6px 0 0', fontSize: '14px' },
+  forgotWrap: { textAlign: 'center', margin: '2px 0 0', fontSize: '13px' },
+  footer: { textAlign: 'center', margin: '4px 0 0', fontSize: '14px' },
+  link: { color: '#60a5fa', textDecoration: 'underline' },
 };
 
 export default Login;
