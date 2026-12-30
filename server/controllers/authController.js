@@ -7,6 +7,43 @@ const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
 
+const sendResetEmail = async (toEmail, resetUrl) => {
+  if (!process.env.RESEND_API_KEY) {
+    console.warn('RESEND_API_KEY missing; skipping email send.');
+    return;
+  }
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM || 'onboarding@resend.dev',
+      to: [toEmail],
+      subject: 'Reset your FoodBridge password',
+      html: `
+        <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827;">
+          <h2>Reset your FoodBridge password</h2>
+          <p>You requested a password reset for your FoodBridge account.</p>
+          <p>
+            <a href="${resetUrl}" style="display:inline-block;padding:10px 16px;background:#16a34a;color:#fff;text-decoration:none;border-radius:6px;font-weight:bold;">
+              Reset Password
+            </a>
+          </p>
+          <p>This link is valid for 15 minutes. If you did not request this, you can ignore this email.</p>
+        </div>
+      `,
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`Resend failed: ${errText}`);
+  }
+};
+
 // @desc    Register new user (donor / ngo / volunteer)
 // @route   POST /api/auth/register
 const registerUser = async (req, res) => {
@@ -115,11 +152,14 @@ const forgotPassword = async (req, res) => {
     const clientUrl = (process.env.CLIENT_URL || 'https://foodbridge-surplus-app.vercel.app').replace(/\/+$/, '');
     const resetUrl = `${clientUrl}/reset-password/${rawToken}`;
 
+    await sendResetEmail(user.email, resetUrl);
+
     return res.json({
       message: genericMsg,
       ...(process.env.NODE_ENV !== 'production' && { resetUrl }),
     });
   } catch (error) {
+    console.error('forgotPassword error:', error);
     res.status(500).json({ message: error.message });
   }
 };
