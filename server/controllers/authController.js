@@ -152,10 +152,18 @@ const forgotPassword = async (req, res) => {
     const clientUrl = (process.env.CLIENT_URL || 'https://foodbridge-surplus-app.vercel.app').replace(/\/+$/, '');
     const resetUrl = `${clientUrl}/reset-password/${rawToken}`;
 
-    await sendResetEmail(user.email, resetUrl);
+    let emailSent = true;
+    try {
+      await sendResetEmail(user.email, resetUrl);
+    } catch (mailError) {
+      emailSent = false;
+      console.error('Reset email skipped/failed:', mailError.message);
+    }
 
     return res.json({
-      message: genericMsg,
+      message: emailSent
+        ? genericMsg
+        : 'Reset link generated, but email delivery is restricted in sandbox mode.',
       ...(process.env.NODE_ENV !== 'production' && { resetUrl }),
     });
   } catch (error) {
